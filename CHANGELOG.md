@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Bug Fixes
+
+- Server restarts - A page whose event stream ends, as when its server stops
+  or restarts or a proxy closes the stream, reconnects on its own, waiting
+  longer while the server stays down, and reloads into a new tab when the
+  server no longer has its tab. It also keeps reconnecting after Datastar gave
+  up retrying, unless the server refused the stream. An action of a tab the
+  server no longer has reloads the page. Before, such a page stayed
+  disconnected and its clicks did nothing until it was reloaded by hand.
+
 ## 0.4.0 — 2026-11-16
 
 ### Upgrading
