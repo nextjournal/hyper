@@ -359,7 +359,8 @@
   [:div
    [:h1 "Test Reconnect"]
    [:button#retry {:data-on:click (h/reconnect)} "Retry"]
-   [:span#connection {:data-text (h/expr @h/connection*)}]])
+   [:span#connection {:data-text (h/expr @h/connection*)}]
+   [:span#retry-at {:data-text (h/expr @h/retry-at*)}]])
 
 (defn- sign-out-get [_]
   (let [user* (h/session-cursor :user "none")
@@ -2092,9 +2093,15 @@
             (Thread/sleep 2500)
             (is (not-any? #{"open"} (eval-js "window.__connection"))
                 "a reconnect that fails never shows the connection open")
+            (is (< 0
+                   (- (parse-long (eval-js "document.getElementById('retry-at').textContent"))
+                      (eval-js "Date.now()"))
+                   30000)
+                "retry-at* is when the stream is tried next")
             (reset! blocked false)
             (is (wait-for-text "#connection" "open" :timeout 10000)
                 "open once the server answers")
+            (is (wait-for-text "#retry-at" "0") "and no attempt is pending")
             (is (wait-for-pred #(stream-reattached? tab-id renderer)))))
         (finally
           (close-browser! browser-info))))))
