@@ -1315,12 +1315,11 @@
    - hyper.upload(formData, opts): posts a multipart upload to opts.url with
      the tab id and the render opts.el was made on.
    - hyper.reconnect(delay): re-opens the tab's event stream with the `@get`
-     the page booted with, after `delay` ms (default 1000) plus up to a
-     second at random.
+     the page booted with, after `delay` ms, by default 1 to 2 seconds.
    - An event stream that ends, as when the server stops, or that Datastar
      gave up retrying, is reopened with hyper.reconnect unless the server
-     refused it with a 4xx, backing off while streams keep ending soon after
-     they open.
+     refused it with a 4xx: at once, backing off while it keeps ending within
+     ten seconds of the last such reconnect.
    - An upload or back/forward navigation answered with a
      `{\"redirect\": url}` body loads url.
    - MutationObserver on #hyper-app watches data-hyper-url attribute changes
@@ -1343,37 +1342,38 @@
 (function() {
   window.hyper = window.hyper || {};
   // Setting data-init, even to its own value, has Datastar run it again.
-  // The delay spreads out the reconnects of a server's tabs.  A reconnect
-  // asked for while one is pending replaces it.
+  // Without a delay, it waits 1 to 2 seconds, spreading out the reconnects a
+  // server asks of its tabs.  A reconnect asked for while one is pending
+  // replaces it.
   var reconnectTimer = null;
   window.hyper.reconnect = function(delay) {
     clearTimeout(reconnectTimer);
     reconnectTimer = setTimeout(function() {
       reconnectTimer = null;
       document.body.setAttribute('data-init', document.body.getAttribute('data-init'));
-    }, (delay || 1000) + Math.random() * 1000);
+    }, delay === undefined ? 1000 + Math.random() * 1000 : delay);
   };
   // Datastar does not retry an event stream that ends without an error, as
   // it does when its server stops (a restart or redeploy) or a proxy closes
   // it, and gives up retrying one its server is down for after ten tries.
-  // Reconnect then, unless another stream is open or the server refused the
-  // stream with a 4xx, waiting twice as long each time, up to thirty
-  // seconds, while streams keep ending within ten seconds.
-  var streams = 0, refused = false, startedAt = 0, backoff = 1000;
+  // Reconnect then, at once, unless another stream is open or the server
+  // refused the stream with a 4xx.  Within ten seconds of the last such
+  // reconnect, wait a second, then twice as long each time, up to thirty.
+  var streams = 0, refused = false, reconnectedAt = 0, backoff = 0;
   document.addEventListener('datastar-fetch', function(evt) {
     var d = evt.detail;
     if (d.el !== document.body) return;
     if (d.type === 'started') {
       streams++;
       refused = false;
-      startedAt = Date.now();
     } else if (d.type === 'error') {
       var status = Number(d.argsRaw && d.argsRaw.status);
       refused = status >= 400 && status < 500;
     } else if (d.type === 'finished') {
       streams = Math.max(0, streams - 1);
       if (streams > 0 || refused || reconnectTimer) return;
-      backoff = Date.now() - startedAt > 10000 ? 1000 : Math.min(backoff * 2, 30000);
+      backoff = Date.now() - reconnectedAt < 10000 ? Math.min(Math.max(backoff * 2, 1000), 30000) : 0;
+      reconnectedAt = Date.now() + backoff;
       window.hyper.reconnect(backoff);
     }
   });

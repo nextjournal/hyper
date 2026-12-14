@@ -5,12 +5,21 @@
 ### Bug Fixes
 
 - Server restarts - A page whose event stream ends, as when its server stops
-  or restarts or a proxy closes the stream, reconnects on its own, waiting
-  longer while the server stays down, and reloads into a new tab when the
-  server no longer has its tab. It also keeps reconnecting after Datastar gave
+  or restarts or a proxy closes the stream, reconnects on its own at once,
+  waiting longer while the server stays down, and reloads into a new tab when
+  the server no longer has its tab. It also keeps reconnecting after Datastar gave
   up retrying, unless the server refused the stream. An action of a tab the
   server no longer has reloads the page. Before, such a page stayed
   disconnected and its clicks did nothing until it was reloaded by hand.
+
+- `connection*` - It is `:open` once the server sent the first event over
+  the stream. Before, it was `:open` as soon as the request started, so a
+  reconnect to a server that was down showed the connection open until the
+  request failed.
+- `connection*` - It stays `:open` when the stream ends cleanly, as when
+  the server asks the page to reconnect, and turns `:reconnecting` only once
+  a reconnect fails. Before, every planned reconnect showed `:reconnecting`
+  for a second or two.
 
 ## 0.4.0 — 2026-11-16
 

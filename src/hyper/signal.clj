@@ -601,16 +601,22 @@
   (->LocalSignal "_hyperConnected" "_hyper-connected" true))
 
 ;; datastar-fetch event detail.type -> connection token (wire string).
-;; `started` means the SSE request opened; the retry/error/finished family
-;; means the stream is no longer healthy.  Only `retries-failed` is terminal
-;; (Datastar's default `retry: auto` keeps retrying network errors), so a
-;; transient blip shows :reconnecting and only a genuine give-up shows :error.
+;; The stream is open once the server sent an event over it (the first is the
+;; empty signal patch after `connected`, see `format-connected-event`), not
+;; when the request starts: one that fails, as while the server is down, would
+;; otherwise flip it to :open until the failure.  A failure (retrying, error)
+;; means the stream is no longer healthy.  A clean end (`finished`) changes
+;; nothing: the page reconnects then, at once or as the server asked, and only
+;; a failure of that reconnect means the server is gone; a stream another
+;; replaced ends the same way.  Only `retries-failed` is terminal (Datastar's
+;; default `retry: auto` keeps retrying network errors), so a transient blip
+;; shows :reconnecting and only a genuine give-up shows :error.
 (def ^:private fetch-type->token
-  {"started"        "open"
+  {"datastar-patch-signals"  "open"
+   "datastar-patch-elements" "open"
    "retrying"       "reconnecting"
    "error"          "reconnecting"
-   "retries-failed" "error"
-   "finished"       "reconnecting"})
+   "retries-failed" "error"})
 
 (defn- connection-tracking-js
   "The Datastar `data-on:datastar-fetch` expression that maps the SSE
