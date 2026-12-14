@@ -438,9 +438,10 @@
       (let [js (get attrs (keyword "data-on:datastar-fetch"))]
         ;; isolates the SSE connection from action POSTs
         (is (clojure.string/includes? js "evt.detail.el === el"))
-        ;; healthy stream
+        ;; healthy stream: the server sent an event, not merely a request started
         (is (clojure.string/includes?
-              js "evt.detail.type === 'started' ? ($_hyperConnection = 'open', $_hyperConnected = true)"))
+              js "evt.detail.type === 'datastar-patch-signals' ? ($_hyperConnection = 'open', $_hyperConnected = true)"))
+        (is (not (clojure.string/includes? js "'started'")))
         ;; transient drop
         (is (clojure.string/includes?
               js "'retrying' ? ($_hyperConnection = 'reconnecting', $_hyperConnected = false)"))
