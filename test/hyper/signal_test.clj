@@ -415,8 +415,7 @@
 (deftest connection-render-deref-test
   (testing "in render context, connection signals deref to their $-expression"
     (is (= "$_hyperConnected" @signal/connected?*))
-    (is (= "$_hyperConnection" @signal/connection*))
-    (is (= "$_hyperRetryAt" @signal/retry-at*))))
+    (is (= "$_hyperConnection" @signal/connection*))))
 
 (deftest connection-action-deref-throws-test
   (testing "in action context, connection signals throw (client-only)"
@@ -436,10 +435,6 @@
              (get attrs (keyword "data-signals:_hyper-connection__ifmissing"))))
       (is (= "true"
              (get attrs (keyword "data-signals:_hyper-connected__ifmissing"))))
-      (is (= "0"
-             (get attrs (keyword "data-signals:_hyper-retry-at__ifmissing"))))
-      (is (= "$_hyperRetryAt = evt.detail"
-             (get attrs (keyword "data-on:hyper-retry-at"))))
       (let [js (get attrs (keyword "data-on:datastar-fetch"))]
         ;; isolates the SSE connection from action POSTs
         (is (clojure.string/includes? js "evt.detail.el === el"))

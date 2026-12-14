@@ -1360,26 +1360,12 @@
   // refused the stream with a 4xx.  Within ten seconds of the last such
   // reconnect, wait a second, then twice as long each time, up to thirty.
   var streams = 0, refused = false, reconnectedAt = 0, backoff = 0;
-  // When the stream is tried next, while the page has none, for `retry-at*`:
-  // Datastar retries one that failed after a second, then twice as long each
-  // time, up to thirty seconds (its defaults); a reconnect after `backoff`.
-  var retries = 0, retryAt = 0;
-  var setRetryAt = function(at) {
-    if (at === retryAt) return;
-    retryAt = at;
-    document.body.dispatchEvent(new CustomEvent('hyper-retry-at', {detail: at}));
-  };
   document.addEventListener('datastar-fetch', function(evt) {
     var d = evt.detail;
     if (d.el !== document.body) return;
     if (d.type === 'started') {
       streams++;
       refused = false;
-      retries = 0;
-    } else if (d.type === 'retrying') {
-      setRetryAt(Date.now() + Math.min(1000 * Math.pow(2, retries++), 30000));
-    } else if (d.type === 'datastar-patch-signals' || d.type === 'datastar-patch-elements') {
-      setRetryAt(0);
     } else if (d.type === 'error') {
       var status = Number(d.argsRaw && d.argsRaw.status);
       refused = status >= 400 && status < 500;
@@ -1388,7 +1374,6 @@
       if (streams > 0 || refused || reconnectTimer) return;
       backoff = Date.now() - reconnectedAt < 10000 ? Math.min(Math.max(backoff * 2, 1000), 30000) : 0;
       reconnectedAt = Date.now() + backoff;
-      setRetryAt(reconnectedAt);
       window.hyper.reconnect(backoff);
     }
   });

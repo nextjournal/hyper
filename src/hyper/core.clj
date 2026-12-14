@@ -681,14 +681,6 @@
      [:span {:data-show (h/expr (= @h/connection* :error))}        \"Connection lost\"]"
   signal/connection*)
 
-(def retry-at*
-  "Static client-only signal holding when the page next tries to reopen its
-   SSE connection, in epoch milliseconds, while it has none, and 0 otherwise.
-   For a countdown to the next attempt, as next to `connection*`:
-
-     [:span {:data-text (h/expr (js/Math.ceil (/ (- @h/retry-at* (js/Date.now)) 1000)))}]"
-  signal/retry-at*)
-
 (def connection-states
   "The set of keyword tokens `connection*` may hold."
   signal/connection-states)

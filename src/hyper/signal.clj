@@ -593,20 +593,6 @@
      [:span {:data-show (h/expr (= @h/connection* :reconnecting))} \"Reconnecting…\"]"
   (->LocalSignal "_hyperConnection" "_hyper-connection" :connecting))
 
-(def retry-at*
-  "Static client-only signal: when the page next tries to reopen its SSE
-   connection, in epoch milliseconds, while it has none; 0 otherwise.  For a
-   countdown to the next attempt.  Client-maintained, like `connection*`.
-
-     [:span {:data-text (h/expr (js/Math.ceil (/ (- @h/retry-at* (js/Date.now)) 1000)))}]"
-  (->LocalSignal "_hyperRetryAt" "_hyper-retry-at" 0))
-
-(def retry-at-event
-  "Name of the DOM event, dispatched on `<body>` with the time of the next
-   attempt to reopen the SSE connection as its `detail` (0 for none), that
-   keeps `retry-at*` current."
-  "hyper-retry-at")
-
 (def connected?*
   "Static client-only boolean signal: true while the SSE connection is healthy.
    Sugar for the common case; equivalent to `(= @connection* :open)`.
@@ -651,22 +637,15 @@
    by the page scaffolding."
   []
   (let [conn-html (.-html-name ^LocalSignal connection*)
-        cd-html   (.-html-name ^LocalSignal connected?*)
-        ra-html   (.-html-name ^LocalSignal retry-at*)]
+        cd-html   (.-html-name ^LocalSignal connected?*)]
     {(keyword (str "data-signals:" conn-html "__ifmissing"))
      (clj->js-literal (name (.-default-val ^LocalSignal connection*)))
 
      (keyword (str "data-signals:" cd-html "__ifmissing"))
      (clj->js-literal (.-default-val ^LocalSignal connected?*))
 
-     (keyword (str "data-signals:" ra-html "__ifmissing"))
-     (clj->js-literal (.-default-val ^LocalSignal retry-at*))
-
      (keyword "data-on:datastar-fetch")
-     (connection-tracking-js)
-
-     (keyword (str "data-on:" retry-at-event))
-     (str "$" (.-sig-name ^LocalSignal retry-at*) " = evt.detail")}))
+     (connection-tracking-js)}))
 
 (def navigating?*
   "Static client-only boolean signal: true from the moment a client-side

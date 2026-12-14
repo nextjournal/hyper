@@ -2,12 +2,6 @@
 
 ## Unreleased
 
-### Features
-
-- `retry-at*` - A client-only signal holding when the page next tries to
-  reopen its event stream while it has none, for a countdown to the next
-  attempt.
-
 ### Bug Fixes
 
 - Server restarts - A page whose event stream ends, as when its server stops
